@@ -58,13 +58,13 @@
   resolved "https://registry.yarnpkg.com/@humanwhocodes/object-schema/-/object-schema-1.2.1.tgz#b520529ec21d8e5945a1851dfd1c32e94e39ff45"
   integrity sha512-ZnQMnLV4e7hDlUvw8H+U8ASL02SS2Gn6+9Ac3wGGLIe7+je2AeAOxPY+izIPJDfFDb7eDjev0Us8MO1iFRN8hA==
 
-"@muazothman/aws-viz@^0.0.16":
-  version "0.0.16"
-  resolved "https://registry.yarnpkg.com/@muazothman/aws-viz/-/aws-viz-0.0.16.tgz#12f2063a1fc12e726c2d5ac31880a2a9e7b25fba"
-  integrity sha512-0UeoL1rD0QSl4QTxdumTciOyiU/2PrGBF+TKMfQhNfo9rJZGMUl4DxMHd0RK/SCIQKvXQEkeBLF90Qu8CGk6Kw==
+"@muazothman/aws-viz@^0.0.17":
+  version "0.0.17"
+  resolved "https://registry.yarnpkg.com/@muazothman/aws-viz/-/aws-viz-0.0.17.tgz#d49759a1393a2ab5fa27f209cea10378ab20835b"
+  integrity sha512-3//ce5f1h3P3VLrnJfODl3vyCyWVf9JoAr6XVeM9dhC2VQdrKuypclEoYpmeY3kxLVRMTPI7vdVo3BB2+g/SCQ==
   dependencies:
     deepmerge "^4.2.2"
-    fast-xml-parser "^4.2.4"
+    fast-xml-parser "^4.5.7"
     html-to-text "^9.0.3"
     lodash.isequal "^4.5.0"
     lodash.uniq "^4.5.0"
@@ -573,7 +573,7 @@ fast-levenshtein@^2.0.6:
   resolved "https://registry.yarnpkg.com/fast-levenshtein/-/fast-levenshtein-2.0.6.tgz#3d8a5c66883a16a30ca8643e851f19baa7797917"
   integrity sha512-DCXu6Ifhqcks7TZKY3Hxp3y6qphY5SJZmrWMDrKcERSOXWQdMhU9Ig/PYrzyw/ul9jOIyh0N4M0tbC5hodg8dw==
 
-fast-xml-parser@^4.2.4:
+fast-xml-parser@^4.5.7:
   version "4.5.7"
   resolved "https://registry.yarnpkg.com/fast-xml-parser/-/fast-xml-parser-4.5.7.tgz#ba3479a1eca8abf2cc3e54af254fae6f1f115021"
   integrity sha512-a6Qh1RMCNbSrU1+sAyAAZH3rTe+OaWJbNZIq0S+ifZciUUOQtlVxBJwoTUE2bYhysmG/RYyI5WJFIKdBahJdrQ==
