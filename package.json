@@ -51,7 +51,8 @@
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "lint": "eslint src --ext ts"
+    "lint": "eslint src --ext ts",
+    "test": "node --test test/*.test.js"
   },
   "devDependencies": {
     "@types/node": "14.x",
