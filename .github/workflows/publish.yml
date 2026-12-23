@@ -1,0 +1,64 @@
+# Publishes the extension to the VS Code Marketplace when a version tag is pushed.
+#
+# To release, from an up-to-date master:
+#   yarn version --patch        # or --minor / --major; commits and tags vX.Y.Z
+#   git push --follow-tags
+#
+# Authentication uses Marketplace Trusted Publishing (OIDC), so there is no token
+# to store. The policy at https://marketplace.visualstudio.com/manage must name
+# this repository and this file (publish.yml); renaming the file breaks it.
+name: Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions: {}
+
+env:
+  VSCE_VERSION: 4.1.1
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check that the tag matches package.json
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint
+      - run: yarn compile
+      - run: yarn test
+      - run: npx --yes "@vscode/vsce@$VSCE_VERSION" package --out extension.vsix
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: extension.vsix
+          if-no-files-found: error
+
+  # Separate job, so that dependency code never runs with permission to publish.
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: vsix
+      - run: npx --yes "@vscode/vsce@$VSCE_VERSION" publish --oidc --packagePath extension.vsix
