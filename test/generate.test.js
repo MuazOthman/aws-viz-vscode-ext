@@ -319,4 +319,9 @@ test("a project drawn in several diagrams is planned as a whole", { skip: needsE
   mkdirSync(join(root, "sub"));
   write(join(root, "sub", "aws-viz.config.json"), JSON.stringify({ diagrams: ["x.drawio", "y.drawio"] }));
   assert.equal(diagramsToPlan(engine, join(root, "sub"), "x.drawio"), undefined, "the engine reads the list from the config");
+  // The config wins over what the lock file remembers: a diagram added to it is planned,
+  // and one taken out of it is not, even while its file is still there.
+  write(join(root, "aws-viz.config.json"), JSON.stringify({ version: 1, diagrams: ["a.drawio", "c.drawio"] }));
+  assert.equal(diagramsToPlan(engine, root, "a.drawio"), undefined);
+  assert.deepEqual(diagramsToPlan(engine, root, "b.drawio"), ["b.drawio"]);
 });

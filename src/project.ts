@@ -85,9 +85,7 @@ function readJson(file: string): unknown {
  * one of them alone would look as if the resources of the others had been removed.
  */
 export function diagramsToPlan(engine: Engine, root: string, relative: string): string[] | undefined {
-  const lock = readJson(path.join(root, LOCK_FILE)) as { diagrams?: unknown } | undefined;
-  const locked = Array.isArray(lock?.diagrams) ? lock.diagrams.filter((d): d is string => typeof d === "string") : [];
-  if (locked.length > 1 && locked.includes(relative)) return locked.filter((d) => fs.existsSync(path.join(root, d)));
+  // The config says which diagrams make up the project today, so it is asked first.
   let configured: string[] = [];
   try {
     configured = engine.loadConfig(root).config.diagrams ?? [];
@@ -96,6 +94,11 @@ export function diagramsToPlan(engine: Engine, root: string, relative: string): 
   }
   // Undefined lets the engine use the list in the config.
   if (configured.includes(relative)) return undefined;
+  if (configured.length > 0) return [relative];
+  // With no list in the config, the lock file remembers which diagrams were planned together.
+  const lock = readJson(path.join(root, LOCK_FILE)) as { diagrams?: unknown } | undefined;
+  const locked = Array.isArray(lock?.diagrams) ? lock.diagrams.filter((d): d is string => typeof d === "string") : [];
+  if (locked.length > 1 && locked.includes(relative)) return locked.filter((d) => fs.existsSync(path.join(root, d)));
   return [relative];
 }
 
