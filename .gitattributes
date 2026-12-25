@@ -1,0 +1,2 @@
+# The tests look for lines in these files, so they are checked out the same on every system.
+*.drawio text eol=lf

@@ -4,6 +4,14 @@
 # only source of the version: it is written into package.json here, at build time.
 # The version committed in package.json is a placeholder and never needs updating.
 #
+# A tag named vX.Y.Z-beta.N publishes a pre-release instead. The Marketplace has no
+# pre-release suffixes: the extension is published as version X.Y.Z, marked as a
+# pre-release. Every upload needs a version the Marketplace has not seen, and
+# releases and pre-releases share one line of versions, so each beta tag needs its
+# own X.Y.Z (N does not reach the Marketplace). VS Code's convention is an odd minor
+# version for pre-releases and an even one for releases: v0.3.0-beta.1, v0.3.1-beta.2,
+# then v0.4.0.
+#
 # Authentication uses Marketplace Trusted Publishing (OIDC), so there is no token
 # to store. The policy at https://marketplace.visualstudio.com/manage must name
 # this repository and this file (publish.yml); renaming the file breaks it.
@@ -31,17 +39,23 @@ jobs:
           node-version: 22
       - name: Set the version from the tag
         run: |
-          # The Marketplace accepts only X.Y.Z, without a pre-release suffix.
-          if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-            echo "::error::Tag $GITHUB_REF_NAME is not in the form vX.Y.Z"
+          # The Marketplace accepts only X.Y.Z, without a pre-release suffix, so the
+          # suffix of a beta tag is dropped and the package is marked as a pre-release.
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-beta\.[0-9]+)?$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME is not in the form vX.Y.Z or vX.Y.Z-beta.N"
             exit 1
+          fi
+          if [[ -n "${BASH_REMATCH[2]}" ]]; then
+            echo "PRE_RELEASE=--pre-release" >> "$GITHUB_ENV"
           fi
           npm version "${BASH_REMATCH[1]}" --no-git-tag-version --allow-same-version
       - run: yarn install --frozen-lockfile
       - run: yarn lint
       - run: yarn compile
       - run: yarn test
-      - run: npx --yes "@vscode/vsce@$VSCE_VERSION" package --out extension.vsix
+      # The extension is bundled, so node_modules is not packaged (--no-dependencies).
+      # $PRE_RELEASE is empty for a release.
+      - run: npx --yes "@vscode/vsce@$VSCE_VERSION" package --no-dependencies $PRE_RELEASE --out extension.vsix
       - uses: actions/upload-artifact@v7
         with:
           name: vsix
@@ -62,4 +76,46 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: vsix
-      - run: npx --yes "@vscode/vsce@$VSCE_VERSION" publish --oidc --packagePath extension.vsix
+      - name: Publish to the Marketplace
+        run: |
+          # The package already says whether it is a pre-release; the flag states it again.
+          if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then
+            npx --yes "@vscode/vsce@$VSCE_VERSION" publish --oidc --pre-release --packagePath extension.vsix
+          else
+            npx --yes "@vscode/vsce@$VSCE_VERSION" publish --oidc --packagePath extension.vsix
+          fi
+
+  # Optional: the same package for Open VSX (VSCodium, Cursor and other editors).
+  # It does nothing until the repository has a secret named OVSX_TOKEN: an access
+  # token from https://open-vsx.org, whose owner has created the namespace
+  # "MuazOthman" there (the publisher in package.json) and signed the publisher
+  # agreement. (Open VSX can also publish without a stored token, through its
+  # trusted publishing; that would need a policy there and id-token permission here.)
+  publish-open-vsx:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      OVSX_VERSION: 1.5.0
+      HAS_TOKEN: ${{ secrets.OVSX_TOKEN != '' }}
+    steps:
+      - uses: actions/setup-node@v7
+        if: env.HAS_TOKEN == 'true'
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        if: env.HAS_TOKEN == 'true'
+        with:
+          name: vsix
+      - name: Publish to Open VSX
+        if: env.HAS_TOKEN == 'true'
+        env:
+          # Read by ovsx. Given to this step only.
+          OVSX_PAT: ${{ secrets.OVSX_TOKEN }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then
+            npx --yes "ovsx@$OVSX_VERSION" publish --pre-release --packagePath extension.vsix
+          else
+            npx --yes "ovsx@$OVSX_VERSION" publish --packagePath extension.vsix
+          fi
