@@ -6,6 +6,8 @@ const assert = require("node:assert/strict");
 const { mkdtempSync, copyFileSync, existsSync, readFileSync, readdirSync, rmSync } = require("fs");
 const { join } = require("path");
 const { tmpdir } = require("os");
+// The published library, or the build named by AWS_VIZ_LIBRARY (see helpers/fake-vscode.js).
+require("./helpers/fake-vscode");
 const { AWSViz } = require("@muazothman/aws-viz");
 
 const fixturesDir = join(__dirname, "fixtures");

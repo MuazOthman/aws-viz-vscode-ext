@@ -1,68 +1,214 @@
 {
   "name": "aws-viz-vscode-ext",
   "displayName": "AWS-Viz",
-  "description": "Generate Typescript and SAM template code for an AWS cloud-native serverless applications from diagrams",
+  "description": "Generate TypeScript and AWS SAM template code for serverless applications from draw.io diagrams",
   "version": "0.0.0",
   "publisher": "MuazOthman",
+  "license": "MIT",
   "engines": {
-    "vscode": "^1.63.0"
+    "vscode": "^1.95.0"
   },
   "icon": "images/logo.png",
   "repository": {
+    "type": "git",
     "url": "https://github.com/MuazOthman/aws-viz-vscode-ext"
   },
   "categories": [
     "Visualization"
   ],
-  "activationEvents": [
-    "onCommand:aws-viz.generate"
+  "keywords": [
+    "aws",
+    "sam",
+    "serverless",
+    "draw.io",
+    "diagram"
   ],
-  "main": "./out/extension.js",
+  "activationEvents": [
+    "workspaceContains:**/*.{drawio,dio,drawio.svg,drawio.png}",
+    "workspaceContains:**/aws-viz.config.json"
+  ],
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode, plugins named in aws-viz.config.json are not loaded, because plugins are code from the workspace. Everything else works."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "AWS-Viz reads and writes files on disk."
+    }
+  },
   "contributes": {
     "commands": [
       {
         "command": "aws-viz.generate",
-        "title": "AWS-Viz: Generate/Update Code",
-        "enablement": "resourcePath =~ /\\.drawio$/",
+        "title": "Generate/Update Code",
+        "category": "AWS-Viz",
         "icon": {
           "light": "./images/generate-light.svg",
           "dark": "./images/generate-dark.svg"
         }
+      },
+      {
+        "command": "aws-viz.plan",
+        "title": "Show Plan",
+        "category": "AWS-Viz",
+        "icon": "$(diff)",
+        "enablement": "awsViz.newEngine"
+      },
+      {
+        "command": "aws-viz.showPlan",
+        "title": "Back to the Plan",
+        "category": "AWS-Viz",
+        "icon": "$(list-unordered)",
+        "enablement": "awsViz.newEngine"
+      },
+      {
+        "command": "aws-viz.applyPlan",
+        "title": "Apply Plan",
+        "category": "AWS-Viz",
+        "icon": "$(check)",
+        "enablement": "awsViz.newEngine"
+      },
+      {
+        "command": "aws-viz.preview",
+        "title": "Open Preview to the Side",
+        "category": "AWS-Viz",
+        "icon": "$(open-preview)",
+        "enablement": "awsViz.newEngine"
+      },
+      {
+        "command": "aws-viz.revealInTemplate",
+        "title": "Reveal Resource in Template",
+        "category": "AWS-Viz",
+        "enablement": "awsViz.newEngine"
+      },
+      {
+        "command": "aws-viz.revealInDiagram",
+        "title": "Show in Diagram Preview",
+        "category": "AWS-Viz",
+        "enablement": "awsViz.newEngine"
+      },
+      {
+        "command": "aws-viz.editSettings",
+        "title": "Edit Settings of a Resource",
+        "category": "AWS-Viz",
+        "icon": "$(settings-gear)",
+        "enablement": "awsViz.newEngine"
       }
     ],
     "menus": {
       "explorer/context": [
         {
-          "when": "resourcePath =~ /\\.drawio$/",
+          "when": "resourceFilename =~ /\\.drawio$/ || awsViz.newEngine && resourceFilename =~ /\\.(dio|drawio\\.svg|drawio\\.png)$/",
           "command": "aws-viz.generate",
-          "group": "AWS-Viz"
+          "group": "AWS-Viz@1"
+        },
+        {
+          "when": "awsViz.newEngine && resourceFilename =~ /\\.(drawio|dio|drawio\\.svg|drawio\\.png)$/",
+          "command": "aws-viz.plan",
+          "group": "AWS-Viz@2"
+        },
+        {
+          "when": "awsViz.newEngine && resourceFilename =~ /\\.(drawio|dio|drawio\\.svg|drawio\\.png)$/",
+          "command": "aws-viz.preview",
+          "group": "AWS-Viz@3"
+        },
+        {
+          "when": "awsViz.newEngine && resourceFilename =~ /\\.(drawio|dio|drawio\\.svg|drawio\\.png)$/",
+          "command": "aws-viz.editSettings",
+          "group": "AWS-Viz@4"
         }
       ],
       "editor/title": [
         {
-          "when": "resourcePath =~ /\\.drawio$/",
+          "when": "resourceFilename =~ /\\.drawio$/ || awsViz.newEngine && resourceFilename =~ /\\.(dio|drawio\\.svg|drawio\\.png)$/",
           "command": "aws-viz.generate",
-          "group": "navigation"
+          "group": "navigation@1"
+        },
+        {
+          "when": "awsViz.newEngine && resourceFilename =~ /\\.(drawio|dio|drawio\\.svg|drawio\\.png)$/",
+          "command": "aws-viz.preview",
+          "group": "navigation@2"
+        },
+        {
+          "when": "awsViz.newEngine && resourceFilename =~ /\\.(drawio|dio|drawio\\.svg|drawio\\.png)$/",
+          "command": "aws-viz.plan",
+          "group": "1_aws-viz@1"
+        },
+        {
+          "when": "awsViz.newEngine && resourceFilename =~ /\\.(drawio|dio|drawio\\.svg|drawio\\.png)$/",
+          "command": "aws-viz.editSettings",
+          "group": "1_aws-viz@2"
+        },
+        {
+          "when": "resourceScheme == aws-viz-plan",
+          "command": "aws-viz.applyPlan",
+          "group": "navigation@1"
+        },
+        {
+          "when": "resourceScheme == aws-viz-plan",
+          "command": "aws-viz.showPlan",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/context": [
+        {
+          "when": "awsViz.newEngine && resourceScheme == file && resourceFilename =~ /(^template\\.ya?ml$|\\.(ts|js|mjs|py)$)/",
+          "command": "aws-viz.revealInDiagram",
+          "group": "navigation@90"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "aws-viz.plan",
+          "when": "awsViz.newEngine"
+        },
+        {
+          "command": "aws-viz.showPlan",
+          "when": "awsViz.newEngine"
+        },
+        {
+          "command": "aws-viz.applyPlan",
+          "when": "awsViz.newEngine"
+        },
+        {
+          "command": "aws-viz.preview",
+          "when": "awsViz.newEngine"
+        },
+        {
+          "command": "aws-viz.revealInTemplate",
+          "when": "awsViz.newEngine"
+        },
+        {
+          "command": "aws-viz.revealInDiagram",
+          "when": "awsViz.newEngine"
+        },
+        {
+          "command": "aws-viz.editSettings",
+          "when": "awsViz.newEngine"
         }
       ]
     }
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./",
-    "lint": "eslint src --ext ts",
-    "test": "node --test test/*.test.js"
+    "vscode:prepublish": "npm run compile -- --production",
+    "compile": "tsc -p ./ && node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "lint": "eslint src",
+    "test": "node --test \"test/*.test.js\"",
+    "test:host": "node test/host/run.js"
   },
   "devDependencies": {
-    "@types/node": "14.x",
-    "@types/vscode": "^1.63.0",
-    "@typescript-eslint/eslint-plugin": "^5.45.0",
-    "@typescript-eslint/parser": "^5.45.0",
-    "eslint": "^8.29.0",
-    "typescript": "^4.9.3"
+    "@types/node": "^22",
+    "@types/vscode": "~1.95.0",
+    "@vscode/test-electron": "^3.1.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.77.0"
   },
   "dependencies": {
-    "@muazothman/aws-viz": "^0.0.19"
+    "@muazothman/aws-viz": "0.0.19"
   }
 }

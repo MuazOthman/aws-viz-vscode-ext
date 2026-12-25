@@ -1,12 +1,17 @@
+# The extension is bundled into dist/extension.js, so no sources and no node_modules are shipped.
 .vscode/**
 .vscode-test/**
+.github/**
 src/**
+out/**
+test/**
+node_modules/**
 .gitignore
 .yarnrc
-vsc-extension-quickstart.md
-**/tsconfig.json
-**/.eslintrc.json
+yarn.lock
+esbuild.js
+eslint.config.mjs
+tsconfig.json
 **/*.map
 **/*.ts
-test/**
-.github/**
+*.vsix
